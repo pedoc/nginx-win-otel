@@ -184,6 +184,17 @@ function Write-NginxCommand([string]$Name, [string]$BashCommand) {
   return $path
 }
 
+function Write-CmdScript([string]$Name, [string[]]$CommandLines) {
+  $path = Join-Path $WorkDir $Name
+  $lines = @(
+    '@echo off',
+    "call `"$vcvars`" >nul || exit /b 1",
+    "set `"PATH=$perlBin;%PATH%;$gitUsrBin;$gitBin`""
+  ) + $CommandLines
+  Set-Content -Path $path -Value $lines -Encoding ASCII
+  return $path
+}
+
 $nginxPosix = $nginxSrc -replace '\\', '/'
 $configure = './configure --with-cc=cl --prefix= --conf-path=conf/nginx.conf ' +
   '--pid-path=logs/nginx.pid --http-log-path=logs/access.log --error-log-path=logs/error.log ' +
@@ -222,8 +233,13 @@ if (Test-Path $nginxMakefile) {
   if ($makefileText -match 'OPENSSL_OPT="([^"]*)"') { $opensslOpt = $Matches[1] }
 }
 Write-Host "  target  : $opensslTarget $opensslOpt"
-$opensslPosix = $opensslDir -replace '\\', '/'
-$opensslGenCmd = Write-NginxCommand 'openssl-headers.cmd' "cd `"$opensslPosix`" && perl Configure $opensslTarget no-shared no-threads $opensslOpt && nmake build_generated"
+$perlExe = Join-Path $perlBin 'perl.exe'
+$opensslGenCmd = Write-CmdScript 'openssl-headers.cmd' @(
+  "cd /d `"$opensslDir`"",
+  "`"$perlExe`" Configure $opensslTarget no-shared no-threads $opensslOpt",
+  "if errorlevel 1 exit /b 1",
+  "nmake build_generated"
+)
 Invoke-Checked 'cmd' @('/c', $opensslGenCmd)
 $sslHeader = Join-Path $opensslDir 'include\openssl\ssl.h'
 if (-not (Test-Path $sslHeader)) { throw "OpenSSL header generation did not produce $sslHeader" }
@@ -291,7 +307,10 @@ Copy-Item (Join-Path $protobufPrefix 'lib\libprotobuf.lib') $winStatic -Force
 # ---------------------------------------------------------------- nginx build
 
 Step "build nginx.exe"
-$buildCmd = Write-NginxCommand 'build-nginx.cmd' "cd `"$nginxPosix`" && nmake"
+$buildCmd = Write-CmdScript 'build-nginx.cmd' @(
+  "cd /d `"$nginxSrc`"",
+  "nmake"
+)
 Invoke-Checked 'cmd' @('/c', $buildCmd)
 
 $nginxExe = Join-Path $nginxSrc 'objs\nginx.exe'
