@@ -316,6 +316,11 @@ Invoke-Checked 'cmd' @('/c', $buildCmd)
 $nginxExe = Join-Path $nginxSrc 'objs\nginx.exe'
 if (-not (Test-Path $nginxExe)) { throw "nginx.exe was not produced" }
 
+# Guard against a silently empty addon: without `. auto/module` in module/config
+# nginx links cleanly but the directives are missing from the binary.
+& findstr /M /C:"opentelemetry_service_name" $nginxExe | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "OpenTelemetry module was not linked into nginx.exe" }
+
 # ---------------------------------------------------------------- package
 
 Step "package"

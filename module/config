@@ -26,3 +26,5 @@ ngx_module_libs="winstatic/otel_ngx_module.lib \
   winstatic/libprotobuf.lib \
   libcpmt.lib oldnames.lib \
   ws2_32.lib crypt32.lib secur32.lib iphlpapi.lib advapi32.lib user32.lib shell32.lib ole32.lib"
+
+. auto/module
