@@ -28,6 +28,14 @@ jobs:
           Get-ChildItem dist
           Get-Content dist/nginx-1.28.3-win64-otel.sha256
 
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nginx-1.28.3-win64-otel
+          path: |
+            dist/nginx-1.28.3-win64-otel.zip
+            dist/nginx-1.28.3-win64-otel.sha256
+
       - name: Publish release asset
         uses: softprops/action-gh-release@v2
         with:
@@ -40,6 +48,6 @@ jobs:
             - MSVC static CRT (/MT), OpenSSL 3.0.16, PCRE2 10.44, zlib 1.3.1
             - protobuf 3.21.12, curl 8.11.1 (Schannel), opentelemetry-cpp v1.18.0
             - No load_module directive; export headers via OTEL_EXPORTER_OTLP_HEADERS
-          files:
+          files: |
             dist/nginx-1.28.3-win64-otel.zip
             dist/nginx-1.28.3-win64-otel.sha256
