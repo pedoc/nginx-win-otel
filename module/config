@@ -1,0 +1,28 @@
+# nginx addon config for the static Windows build.
+#
+# The module itself is precompiled into winstatic/otel_ngx_module.lib (CMake,
+# /MT); nginx only links it together with its dependencies. Keep library names
+# in MSVC form and paths relative to the nginx source tree.
+
+ngx_addon_name=otel_ngx_module
+ngx_module_type=HTTP
+ngx_module_name=$ngx_addon_name
+ngx_module_incs=
+ngx_module_deps=
+ngx_module_srcs=
+ngx_module_libs="winstatic/otel_ngx_module.lib \
+  winstatic/opentelemetry_common.lib \
+  winstatic/opentelemetry_resources.lib \
+  winstatic/opentelemetry_trace.lib \
+  winstatic/opentelemetry_exporter_otlp_http.lib \
+  winstatic/opentelemetry_exporter_otlp_http_client.lib \
+  winstatic/opentelemetry_http_client_curl.lib \
+  winstatic/opentelemetry_otlp_recordable.lib \
+  winstatic/opentelemetry_proto.lib \
+  winstatic/opentelemetry_version.lib \
+  winstatic/opentelemetry_logs.lib \
+  winstatic/opentelemetry_metrics.lib \
+  winstatic/libcurl.lib \
+  winstatic/libprotobuf.lib \
+  libcpmt.lib oldnames.lib \
+  ws2_32.lib crypt32.lib secur32.lib iphlpapi.lib advapi32.lib user32.lib shell32.lib ole32.lib"

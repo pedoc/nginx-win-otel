@@ -1,0 +1,45 @@
+name: nginx-win-otel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'module/**'
+      - 'scripts/**'
+      - '.github/workflows/nginx-win-otel.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build nginx with OpenTelemetry module
+        shell: pwsh
+        run: ./scripts/build.ps1 -VSGenerator "Visual Studio 17 2022"
+
+      - name: Show package digest
+        shell: pwsh
+        run: |
+          Get-ChildItem dist
+          Get-Content dist/nginx-1.28.3-win64-otel.sha256
+
+      - name: Publish release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: assets-nginx-1.28.3-win64-otel
+          name: nginx 1.28.3 Windows x64 + OpenTelemetry module
+          body: |
+            nginx 1.28.3 for Windows x64 with the OpenTelemetry nginx module
+            statically linked into nginx.exe.
+
+            - MSVC static CRT (/MT), OpenSSL 3.0.16, PCRE2 10.44, zlib 1.3.1
+            - protobuf 3.21.12, curl 8.11.1 (Schannel), opentelemetry-cpp v1.18.0
+            - No load_module directive; export headers via OTEL_EXPORTER_OTLP_HEADERS
+          files:
+            dist/nginx-1.28.3-win64-otel.zip
+            dist/nginx-1.28.3-win64-otel.sha256
