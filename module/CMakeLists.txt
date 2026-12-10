@@ -22,8 +22,6 @@ add_library(otel_ngx_module STATIC
 
 target_compile_features(otel_ngx_module PRIVATE cxx_std_17)
 target_compile_definitions(otel_ngx_module PRIVATE
-  _CRT_SECURE_NO_WARNINGS
-  WIN32_LEAN_AND_MEAN
   NOMINMAX
 )
 target_compile_options(otel_ngx_module PRIVATE

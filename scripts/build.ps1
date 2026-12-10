@@ -199,6 +199,14 @@ $configureCmd = Write-NginxCommand 'configure-nginx.cmd' "cd `"$nginxPosix`" && 
 Step "configure nginx"
 Invoke-Checked 'cmd' @('/c', $configureCmd)
 
+# The module compile needs pcre2.h; nginx's PCRE2 library rule generates it
+# from the .generic files while building the library, which happens after the
+# module static library. Materialize the generated headers up front.
+$pcre2Src = Join-Path $nginxLib 'pcre2\src'
+Copy-Item (Join-Path $pcre2Src 'pcre2.h.generic') (Join-Path $pcre2Src 'pcre2.h') -Force
+Copy-Item (Join-Path $pcre2Src 'config.h.generic') (Join-Path $pcre2Src 'config.h') -Force
+Copy-Item (Join-Path $pcre2Src 'pcre2_chartables.c.dist') (Join-Path $pcre2Src 'pcre2_chartables.c') -Force
+
 # ---------------------------------------------------------------- dependencies
 
 Step "build protobuf $ProtobufVersion (static, /MT)"
