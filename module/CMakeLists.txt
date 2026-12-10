@@ -40,7 +40,9 @@ target_include_directories(otel_ngx_module PRIVATE
   ${NGINX_SOURCE_DIR}/src/http
   ${NGINX_SOURCE_DIR}/src/http/modules
   ${NGINX_SOURCE_DIR}/src/http/v2
-  # nginx builds PCRE2 from source under objs/lib; ngx_regex.h includes <pcre2.h>
+  # nginx builds PCRE2/OpenSSL/zlib from source under objs/lib
   ${NGINX_SOURCE_DIR}/objs/lib/pcre2/src
+  ${NGINX_SOURCE_DIR}/objs/lib/openssl/include
+  ${NGINX_SOURCE_DIR}/objs/lib/zlib
   ${OTEL_PREFIX}/include
 )
