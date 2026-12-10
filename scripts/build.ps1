@@ -207,6 +207,27 @@ Copy-Item (Join-Path $pcre2Src 'pcre2.h.generic') (Join-Path $pcre2Src 'pcre2.h'
 Copy-Item (Join-Path $pcre2Src 'config.h.generic') (Join-Path $pcre2Src 'config.h') -Force
 Copy-Item (Join-Path $pcre2Src 'pcre2_chartables.c.dist') (Join-Path $pcre2Src 'pcre2_chartables.c') -Force
 
+# Same story for OpenSSL: OpenSSL 3.x ships public headers as *.h.in templates
+# and generates ssl.h etc. only while nginx builds OpenSSL at nmake time,
+# which runs after the module build. Run Configure and the generated-header
+# target now, with the target/options nginx itself will pass.
+Step "generate OpenSSL headers for the module build"
+$opensslDir = Join-Path $nginxLib 'openssl'
+$opensslTarget = 'VC-WIN64A'
+$opensslOpt = ''
+$nginxMakefile = Join-Path $nginxSrc 'objs\Makefile'
+if (Test-Path $nginxMakefile) {
+  $makefileText = Get-Content $nginxMakefile -Raw
+  if ($makefileText -match 'OPENSSL_TARGET="([^"]+)"') { $opensslTarget = $Matches[1] }
+  if ($makefileText -match 'OPENSSL_OPT="([^"]*)"') { $opensslOpt = $Matches[1] }
+}
+Write-Host "  target  : $opensslTarget $opensslOpt"
+$opensslPosix = $opensslDir -replace '\\', '/'
+$opensslGenCmd = Write-NginxCommand 'openssl-headers.cmd' "cd `"$opensslPosix`" && perl Configure $opensslTarget no-shared no-threads $opensslOpt && nmake build_generated"
+Invoke-Checked 'cmd' @('/c', $opensslGenCmd)
+$sslHeader = Join-Path $opensslDir 'include\openssl\ssl.h'
+if (-not (Test-Path $sslHeader)) { throw "OpenSSL header generation did not produce $sslHeader" }
+
 # ---------------------------------------------------------------- dependencies
 
 Step "build protobuf $ProtobufVersion (static, /MT)"
@@ -252,11 +273,6 @@ Configure-Cmake $otelSrc $otelBuild @(
 Build-Cmake $otelBuild
 
 Step "build otel_ngx_module static library"
-$sslHeader = Join-Path $nginxLib 'openssl\include\openssl\ssl.h'
-Write-Host "  ssl.h   : $sslHeader exists=$(Test-Path $sslHeader)"
-if (-not (Test-Path $sslHeader)) {
-  Get-ChildItem $nginxLib -Directory | ForEach-Object { Write-Host "  lib dir : $($_.Name)" }
-}
 Configure-Cmake (Join-Path $PSScriptRoot '..\module') $moduleBuild @(
   '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded',
   "-DNGINX_SOURCE_DIR=$nginxSrc",
