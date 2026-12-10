@@ -252,6 +252,11 @@ Configure-Cmake $otelSrc $otelBuild @(
 Build-Cmake $otelBuild
 
 Step "build otel_ngx_module static library"
+$sslHeader = Join-Path $nginxLib 'openssl\include\openssl\ssl.h'
+Write-Host "  ssl.h   : $sslHeader exists=$(Test-Path $sslHeader)"
+if (-not (Test-Path $sslHeader)) {
+  Get-ChildItem $nginxLib -Directory | ForEach-Object { Write-Host "  lib dir : $($_.Name)" }
+}
 Configure-Cmake (Join-Path $PSScriptRoot '..\module') $moduleBuild @(
   '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded',
   "-DNGINX_SOURCE_DIR=$nginxSrc",
